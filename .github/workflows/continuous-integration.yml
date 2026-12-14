@@ -16,17 +16,28 @@ env:
 
 jobs:
   # Base images are built from the branch under test and tagged with its name.
+  # A pull request from a fork cannot push to this repository's registry, so its images are
+  # only built to check the Dockerfiles, and its tests run on the images built from main.
   images:
     runs-on: ubuntu-latest
     outputs:
       pgdocker: ${{ steps.check.outputs.pgtag }}
       pyrustdocker: ${{ steps.check.outputs.pytag }}
+      push: ${{ steps.check.outputs.push }}
     steps:
       - id: check
+        env:
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
           ref=$(echo "${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}" | tr / _)
+          push=true
+          if [ "$FORK" = "true" ]; then
+            ref=main
+            push=false
+          fi
           echo "pgtag=${{ env.REGISTRY }}/${GITHUB_REPOSITORY_OWNER}/pgstac-postgres:$ref" >>$GITHUB_OUTPUT
           echo "pytag=${{ env.REGISTRY }}/${GITHUB_REPOSITORY_OWNER}/pgstac-pyrust:$ref" >>$GITHUB_OUTPUT
+          echo "push=$push" >>$GITHUB_OUTPUT
 
   # This builds a base postgres image that has everything installed to be able to run pgstac. This image does not have pgstac itself installed.
   buildpg:
@@ -40,6 +51,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to the Container registry
+        if: needs.images.outputs.push == 'true'
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ${{ env.REGISTRY }}
@@ -53,9 +65,10 @@ jobs:
           target: pgstacbase
           file: docker/pgstac/Dockerfile
           tags: ${{ needs.images.outputs.pgdocker }}
-          push: true
+          push: ${{ needs.images.outputs.push == 'true' }}
           cache-from: type=gha
-          cache-to: type=gha, mode=max
+          # The cache only speeds builds up, and a pull request from a fork may not be allowed to write it.
+          cache-to: type=gha,mode=max,ignore-error=true
 
   buildpyrust:
     name: Build and push base pyrust
@@ -68,6 +81,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to the Container registry
+        if: needs.images.outputs.push == 'true'
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ${{ env.REGISTRY }}
@@ -81,9 +95,10 @@ jobs:
           target: pyrustbase
           file: docker/pypgstac/Dockerfile
           tags: ${{ needs.images.outputs.pyrustdocker }}
-          push: true
+          push: ${{ needs.images.outputs.push == 'true' }}
           cache-from: type=gha
-          cache-to: type=gha, mode=max
+          # The cache only speeds builds up, and a pull request from a fork may not be allowed to write it.
+          cache-to: type=gha,mode=max,ignore-error=true
 
   test:
     name: test
