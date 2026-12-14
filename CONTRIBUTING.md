@@ -1,5 +1,7 @@
 # Development - Contributing
 
+`main` is the stable line that releases are made from: branch from `main` for fixes and open pull requests against it. The rewrite (the Rust engine, `pgstac-migrate` and item fragments) is paused on the `next` branch, and the `rewrite-at-switch` tag marks where `main` was before it took this role. If your local `main` still has that history, run `git fetch origin && git checkout main && git reset --keep origin/main`.
+
 PgSTAC uses a dockerized development environment. However,
 it still needs a local install of pypgstac to allow an editable
 install inside the docker container. This is installed automatically
