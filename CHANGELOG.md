@@ -938,6 +938,7 @@ _TODO_
 
 - Fixed issue with pypgstac loads which caused some writes to fail ([#18](https://github.com/stac-utils/pgstac/pull/18))
 
+[v0.10.3]: https://github.com/stac-utils/pgstac/compare/v0.10.2...v0.10.3
 [v0.10.2]: https://github.com/stac-utils/pgstac/compare/v0.10.1...v0.10.2
 [v0.10.1]: https://github.com/stac-utils/pgstac/compare/v0.10.0...v0.10.1
 [v0.10.0]: https://github.com/stac-utils/pgstac/compare/v0.9.12...v0.10.0
