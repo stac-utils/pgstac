@@ -50,7 +50,9 @@ def test_an_unwrapped_file_keeps_its_trailing_commit() -> None:
         if not re.search(r"COMMIT\s*;\s*\Z", original, flags=re.IGNORECASE):
             continue
         assert re.search(
-            r"COMMIT\s*;\s*\Z", get_sql(f.name), flags=re.IGNORECASE,
+            r"COMMIT\s*;\s*\Z",
+            get_sql(f.name),
+            flags=re.IGNORECASE,
         ), f.name
 
 
@@ -63,7 +65,9 @@ def test_a_commit_inside_a_body_is_left_alone() -> None:
             assert (
                 len(
                     re.findall(
-                        r"^\s+COMMIT\s*;", get_sql(name), flags=re.MULTILINE,
+                        r"^\s+COMMIT\s*;",
+                        get_sql(name),
+                        flags=re.MULTILINE,
                     ),
                 )
                 == inner

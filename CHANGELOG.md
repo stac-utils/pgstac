@@ -14,11 +14,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 - pypgstac now needs pydantic 2 (2.4 or newer) and the `pydantic-settings` package, version 2. It no longer works with pydantic 1 (src/pypgstac/pyproject.toml).
 - If data that pypgstac writes contains a NaN or infinite number, pypgstac now stops with an error. Before, it quietly saved `null` (src/pypgstac/src/pypgstac/db.py).
+- Development tools: ruff is updated to 0.17.6, and flake8 and black, which nothing used, are removed from the dev dependencies (src/pypgstac/pyproject.toml, .pre-commit-config.yaml).
 
 ### Fixed
 - pypgstac reads its `DB_*` connection settings from a `.env` file in the current directory, as it was meant to. If you have such a file, its values now take effect (src/pypgstac/src/pypgstac/db.py).
 - pypgstac can now be installed alongside cachetools 6.1 or newer ([#421](https://github.com/stac-utils/pgstac/pull/421)) (src/pypgstac/pyproject.toml).
 - Whole numbers too large for 64 bits keep their exact value when pypgstac reads them from the database. Before, they were rounded (src/pypgstac/src/pypgstac/db.py).
+- CI runs the tests for pull requests from forks. Fork pull requests build the test images without pushing them, and run the tests on the images built from `main` (.github/workflows/continuous-integration.yml).
+- The ruff pre-commit hooks no longer fail on code the formatter rewrites: the COM812 lint rule, which conflicts with ruff's formatter, is turned off (src/pypgstac/pyproject.toml).
 
 ## [v0.10.2]
 

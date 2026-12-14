@@ -204,8 +204,9 @@ class Loader:
                 if low <= utc < high:
                     return name
         # Unbounded, or past what Python's datetime can hold, is NULL.
-        low, high, name = next(self.db.query(
-            """
+        low, high, name = next(
+            self.db.query(
+                """
             SELECT
                 CASE WHEN lower(partition_range) > '0001-01-02'
                     THEN lower(partition_range) END,
@@ -214,8 +215,9 @@ class Loader:
                 partition_name
             FROM partition_name(%s, %s);
             """,
-            [collection, dt],
-        ))
+                [collection, dt],
+            )
+        )
         ranges.append((low or DT_MIN, high or DT_MAX, name))
         return name
 
