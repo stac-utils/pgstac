@@ -111,6 +111,7 @@ ignore = [
     "B008", # do not perform function calls in argument defaults
     "C901", # too complex
     "B905",
+    "COM812", # trailing commas are left to ruff format, which conflicts with this rule
 ]
 
 [tool.ruff.lint.isort]
