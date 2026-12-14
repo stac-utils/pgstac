@@ -1,12 +1,13 @@
 """Base library for database interaction with PgSTAC."""
 
 import atexit
+import datetime
+import json
 import logging
 import time
 from types import TracebackType
 from typing import Any, Generator, List, Optional, Tuple, Type, Union
 
-import orjson
 import psycopg
 from psycopg import Connection, sql
 from psycopg.types.json import set_json_dumps, set_json_loads
@@ -22,13 +23,35 @@ from tenacity import retry, retry_if_exception_type, stop_after_attempt
 logger = logging.getLogger(__name__)
 
 
-def dumps(data: dict) -> str:
-    """Dump dictionary as string."""
-    return orjson.dumps(data).decode()
+def _json_default(value: Any) -> str:
+    """Write dates and times as ISO 8601 text."""
+    if isinstance(value, (datetime.date, datetime.time)):
+        return value.isoformat()
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
+def _reject_constant(name: str) -> None:
+    raise ValueError(f"{name} is not valid JSON")
+
+
+def dumps(data: Any) -> str:
+    """Dump data as compact JSON text."""
+    return json.dumps(
+        data,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+        default=_json_default,
+    )
+
+
+def loads(data: Union[str, bytes]) -> Any:
+    """Load JSON text, rejecting the NaN and Infinity tokens JSON does not allow."""
+    return json.loads(data, parse_constant=_reject_constant)
 
 
 set_json_dumps(dumps)
-set_json_loads(orjson.loads)
+set_json_loads(loads)
 
 
 def pg_notice_handler(notice: psycopg.errors.Diagnostic) -> None:

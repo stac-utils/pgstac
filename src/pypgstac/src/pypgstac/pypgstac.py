@@ -5,10 +5,9 @@ import sys
 from typing import Optional
 
 import fire
-import orjson
 from smart_open import open
 
-from pypgstac.db import PgstacDB
+from pypgstac.db import PgstacDB, dumps
 from pypgstac.load import Loader, Methods, Tables, read_json
 from pypgstac.migrate import Migrate
 
@@ -157,7 +156,7 @@ class PgstacCLI:
         self._db.connect().execute(
             "SELECT upsert_queryables(%s::jsonb, %s::text[], %s::text[], %s)",
             [
-                orjson.dumps(queryables_data).decode(),
+                dumps(queryables_data),
                 collection_ids,
                 index_fields,
                 bool(delete_missing),

@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 
+## [v0.10.3]
+
+### Security
+- pypgstac no longer uses orjson, which has unpatched security flaws ([#500](https://github.com/stac-utils/pgstac/issues/500)). It uses Python's built-in `json` module instead, so loading items is about 20% slower (src/pypgstac).
+
+### Changed
+- If data that pypgstac writes contains a NaN or infinite number, pypgstac now stops with an error. Before, it quietly saved `null` (src/pypgstac/src/pypgstac/db.py).
+
+### Fixed
+- Whole numbers too large for 64 bits keep their exact value when pypgstac reads them from the database. Before, they were rounded (src/pypgstac/src/pypgstac/db.py).
+
 ## [v0.10.2]
 
 ### Fixed

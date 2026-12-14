@@ -9,6 +9,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
+from json import JSONDecodeError
 from pathlib import Path
 from typing import (
     IO,
@@ -23,11 +24,9 @@ from typing import (
     Union,
 )
 
-import orjson
 import psycopg
 from cachetools.func import lru_cache
 from dateutil.parser import isoparse  # type: ignore[import-untyped]
-from orjson import JSONDecodeError
 from plpygis.geometry import Geometry
 from psycopg import sql
 from smart_open import open
@@ -39,7 +38,7 @@ from tenacity import (
 )
 from version_parser import Version as V
 
-from .db import PgstacDB
+from .db import PgstacDB, dumps, loads
 from .hydration import dehydrate
 from .version import __version__
 
@@ -161,13 +160,13 @@ def read_json(file: Union[Path, str, Iterator[Any]] = "stdin") -> Iterable:
             try:
                 for line in f:
                     lineout = line.strip().replace("\\\\", "\\").replace("\\\\", "\\")
-                    yield orjson.loads(lineout)
+                    yield loads(lineout)
             except JSONDecodeError:
                 # If reading first line as json fails, try reading entire file
                 logger.info("First line could not be parsed as json, trying full file.")
                 try:
                     f.seek(0)
-                    json = orjson.loads(f.read())
+                    json = loads(f.read())
                     if isinstance(json, list):
                         for record in json:
                             yield record
@@ -181,7 +180,7 @@ def read_json(file: Union[Path, str, Iterator[Any]] = "stdin") -> Iterable:
             if isinstance(line, Dict):
                 yield line
             else:
-                yield orjson.loads(line)
+                yield loads(line)
 
 
 class Loader:
@@ -285,7 +284,7 @@ class Loader:
                 )
                 with cur.copy("COPY tmp_collections (content) FROM stdin;") as copy:
                     for collection in read_json(file):
-                        copy.write_row((orjson.dumps(collection).decode(),))
+                        copy.write_row((dumps(collection),))
                 if insert_mode in (
                     None,
                     Methods.insert,
@@ -718,7 +717,7 @@ class Loader:
         item: Dict[str, Any]
         if not isinstance(_item, dict):
             try:
-                item = orjson.loads(str(_item).replace("\\\\", "\\"))
+                item = loads(str(_item).replace("\\\\", "\\"))
             except Exception:
                 raise
         else:
@@ -784,11 +783,11 @@ class Loader:
             content["pgstac:base_item"] = base_item_id
 
         if (private := content.pop("private", None)) is not None:
-            out["private"] = orjson.dumps(private).decode()
+            out["private"] = dumps(private)
         else:
             out["private"] = None
 
-        out["content"] = orjson.dumps(content).decode()
+        out["content"] = dumps(content)
 
         return out
 

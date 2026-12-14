@@ -4,7 +4,7 @@ import json
 import re
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
 from unittest import mock
@@ -13,7 +13,7 @@ import pytest
 from psycopg.errors import UniqueViolation
 from version_parser import Version as V
 
-from pypgstac.db import PgstacDB
+from pypgstac.db import PgstacDB, dumps, loads
 from pypgstac.load import Loader, Methods, __version__, read_json
 
 HERE = Path(__file__).parent
@@ -824,3 +824,14 @@ def test_load_items_concurrent_new_loader_per_item(db: PgstacDB) -> None:
         f"Expected {num_items} items but found {count}. "
         "Concurrent new-Loader-per-item with now() datetimes lost items."
     )
+
+
+def test_json_writes_dates_and_refuses_non_finite_numbers() -> None:
+    # https://github.com/stac-utils/pgstac/issues/500
+    moment = datetime(2020, 1, 2, 3, 4, 5, 678000, tzinfo=timezone.utc)
+    assert dumps({"t": moment}) == '{"t":"2020-01-02T03:04:05.678000+00:00"}'
+    assert dumps({"d": date(2020, 1, 2)}) == '{"d":"2020-01-02"}'
+    with pytest.raises(ValueError):
+        dumps({"x": float("inf")})
+    with pytest.raises(ValueError):
+        loads('{"x": NaN}')
