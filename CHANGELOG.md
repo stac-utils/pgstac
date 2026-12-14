@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 
+## [Unreleased]
+
+### Changed
+- Development tools: ruff is updated to 0.17.6, and flake8 and black, which nothing used, are removed from the dev dependencies (src/pypgstac/pyproject.toml, .pre-commit-config.yaml).
+
+### Fixed
+- CI runs the tests for pull requests from forks. Fork pull requests build the test images without pushing them, and run the tests on the images built from `main` (.github/workflows/continuous-integration.yml).
+- The ruff pre-commit hooks no longer fail on code the formatter rewrites: the COM812 lint rule, which conflicts with ruff's formatter, is turned off (src/pypgstac/pyproject.toml).
+
 ## [v0.10.2]
 
 ### Fixed
@@ -924,6 +933,7 @@ _TODO_
 
 - Fixed issue with pypgstac loads which caused some writes to fail ([#18](https://github.com/stac-utils/pgstac/pull/18))
 
+[Unreleased]: https://github.com/stac-utils/pgstac/compare/v0.10.2...HEAD
 [v0.10.2]: https://github.com/stac-utils/pgstac/compare/v0.10.1...v0.10.2
 [v0.10.1]: https://github.com/stac-utils/pgstac/compare/v0.10.0...v0.10.1
 [v0.10.0]: https://github.com/stac-utils/pgstac/compare/v0.9.12...v0.10.0
