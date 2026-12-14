@@ -12,9 +12,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - pypgstac no longer uses orjson, which has unpatched security flaws ([#500](https://github.com/stac-utils/pgstac/issues/500)). It uses Python's built-in `json` module instead, so loading items is about 20% slower (src/pypgstac).
 
 ### Changed
+- pypgstac now needs pydantic 2 (2.4 or newer) and the `pydantic-settings` package, version 2. It no longer works with pydantic 1 (src/pypgstac/pyproject.toml).
 - If data that pypgstac writes contains a NaN or infinite number, pypgstac now stops with an error. Before, it quietly saved `null` (src/pypgstac/src/pypgstac/db.py).
 
 ### Fixed
+- pypgstac reads its `DB_*` connection settings from a `.env` file in the current directory, as it was meant to. If you have such a file, its values now take effect (src/pypgstac/src/pypgstac/db.py).
+- pypgstac can now be installed alongside cachetools 6.1 or newer ([#421](https://github.com/stac-utils/pgstac/pull/421)) (src/pypgstac/pyproject.toml).
 - Whole numbers too large for 64 bits keep their exact value when pypgstac reads them from the database. Before, they were rounded (src/pypgstac/src/pypgstac/db.py).
 
 ## [v0.10.2]

@@ -5,6 +5,7 @@ import datetime
 import json
 import logging
 import time
+from pathlib import Path
 from types import TracebackType
 from typing import Any, Generator, List, Optional, Tuple, Type, Union
 
@@ -12,12 +13,7 @@ import psycopg
 from psycopg import Connection, sql
 from psycopg.types.json import set_json_dumps, set_json_loads
 from psycopg_pool import ConnectionPool
-
-try:
-    from pydantic.v1 import BaseSettings  # type:ignore
-except ImportError:
-    from pydantic import BaseSettings  # type:ignore
-
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from tenacity import retry, retry_if_exception_type, stop_after_attempt
 
 logger = logging.getLogger(__name__)
@@ -70,7 +66,7 @@ class Settings(BaseSettings):
     db_num_workers: int = 1
     db_retries: int = 3
 
-    model_config = {"env_file": ".env", "extra": "ignore"}
+    model_config = SettingsConfigDict(env_file=Path(".env"), extra="ignore")
 
 
 settings = Settings()
