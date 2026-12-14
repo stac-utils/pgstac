@@ -15,9 +15,7 @@ env:
   PIP_BREAK_SYSTEM_PACKAGES: 1
 
 jobs:
-  # This is the 0.9/0.10 table-layout maintenance line, whose Dockerfiles have diverged from main's.
-  # Base images are always built from the branch under test and tagged "0.9-<branch>":
-  # reading main's tag would test against main's images, writing it would replace them.
+  # Base images are built from the branch under test and tagged with its name.
   images:
     runs-on: ubuntu-latest
     outputs:
@@ -27,8 +25,8 @@ jobs:
       - id: check
         run: |
           ref=$(echo "${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}" | tr / _)
-          echo "pgtag=${{ env.REGISTRY }}/${GITHUB_REPOSITORY_OWNER}/pgstac-postgres:0.9-$ref" >>$GITHUB_OUTPUT
-          echo "pytag=${{ env.REGISTRY }}/${GITHUB_REPOSITORY_OWNER}/pgstac-pyrust:0.9-$ref" >>$GITHUB_OUTPUT
+          echo "pgtag=${{ env.REGISTRY }}/${GITHUB_REPOSITORY_OWNER}/pgstac-postgres:$ref" >>$GITHUB_OUTPUT
+          echo "pytag=${{ env.REGISTRY }}/${GITHUB_REPOSITORY_OWNER}/pgstac-pyrust:$ref" >>$GITHUB_OUTPUT
 
   # This builds a base postgres image that has everything installed to be able to run pgstac. This image does not have pgstac itself installed.
   buildpg:
