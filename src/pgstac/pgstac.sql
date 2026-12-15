@@ -5763,4 +5763,4 @@ SELECT sync_partition_stats();
 SET pgstac.use_queue TO TRUE;
 SELECT update_partition_stats_q(partition) FROM partitions_view ORDER BY partition;
 RESET pgstac.use_queue;
-SELECT set_version('0.10.2');
+SELECT set_version('0.10.3');

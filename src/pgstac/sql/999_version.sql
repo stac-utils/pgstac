@@ -1,1 +1,1 @@
-SELECT set_version('0.10.2');
+SELECT set_version('0.10.3');
