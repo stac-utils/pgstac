@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 
+## [UNRELEASED]
+
+### Fixed
+- A CQL2 `true` or `false` inside `and`, `or` or `not` made the search fail with `argument of AND must be type boolean, not type text` (or the `OR`/`NOT` equivalent). It is now read as a boolean ([#505](https://github.com/stac-utils/pgstac/issues/505)) (src/pgstac/sql/002b_cql.sql).
+
 ## [v0.10.3]
 
 ### Security

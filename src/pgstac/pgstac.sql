@@ -2710,7 +2710,13 @@ BEGIN
             wrapper := coalesce(wrapper, 'to_text');
         END IF;
 
-        SELECT jsonb_agg(cql2_query(a, wrapper, _collection_ids, true))
+        -- A boolean under a logical operator is a predicate, not a value for the wrapper to read.
+        SELECT jsonb_agg(
+            CASE
+                WHEN op IN ('and', 'or', 'not') AND jsonb_typeof(a) = 'boolean' THEN a #>> '{}'
+                ELSE cql2_query(a, wrapper, _collection_ids, true)
+            END
+        )
             INTO args
         FROM jsonb_array_elements(args) a;
     END IF;
@@ -5763,4 +5769,4 @@ SELECT sync_partition_stats();
 SET pgstac.use_queue TO TRUE;
 SELECT update_partition_stats_q(partition) FROM partitions_view ORDER BY partition;
 RESET pgstac.use_queue;
-SELECT set_version('0.10.3');
+SELECT set_version('unreleased');
