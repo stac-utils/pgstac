@@ -945,6 +945,18 @@ SELECT is(
     'a boolean literal survives cql-json conversion'
 );
 
+SELECT is(
+    cql2_query('{"op":"and","args":[true,{"op":"or","args":[false,{"op":"not","args":[false]}]}]}'::jsonb),
+    '(true AND (false OR NOT (false)))',
+    'a boolean literal under and, or and not stays a boolean'
+);
+
+SELECT is(
+    cql2_query('{"op":"eq","args":[{"property":"test:flag"},true]}'::jsonb),
+    $q$to_text(content->'properties'->'test:flag') = to_text('true')$q$,
+    'a boolean compared with a property is still read as text'
+);
+
 SET pgstac.additional_properties TO 'false';
 
 SELECT lives_ok(

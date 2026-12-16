@@ -544,7 +544,13 @@ BEGIN
             wrapper := coalesce(wrapper, 'to_text');
         END IF;
 
-        SELECT jsonb_agg(cql2_query(a, wrapper, _collection_ids, true))
+        -- A boolean under a logical operator is a predicate, not a value for the wrapper to read.
+        SELECT jsonb_agg(
+            CASE
+                WHEN op IN ('and', 'or', 'not') AND jsonb_typeof(a) = 'boolean' THEN a #>> '{}'
+                ELSE cql2_query(a, wrapper, _collection_ids, true)
+            END
+        )
             INTO args
         FROM jsonb_array_elements(args) a;
     END IF;
