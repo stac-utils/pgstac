@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 
+## [UNRELEASED]
+
+### Fixed
+- Concurrent uses of the same registered search, such as tile requests for one mosaic or identical `search()` calls, no longer wait on each other to update the usage stats in `searches`. The stats update is skipped when another transaction holds the row ([stac-fastapi-pgstac#505](https://github.com/stac-utils/stac-fastapi-pgstac/issues/505)) (src/pgstac/sql/004_search.sql).
+- `search_fromhash` passes the registered search's metadata to `search_query`. Before, uses of a search registered with metadata were counted on a second `searches` row that had no metadata ([stac-fastapi-pgstac#505](https://github.com/stac-utils/stac-fastapi-pgstac/issues/505)) (src/pgstac/sql/004_search.sql).
+
 ## [v0.10.3]
 
 ### Security
