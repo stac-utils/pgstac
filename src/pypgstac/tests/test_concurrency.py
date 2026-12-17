@@ -766,3 +766,76 @@ def test_concurrent_upsert_queryable_leaves_one_row(db: PgstacDB) -> None:
 
     rows = db.query_one("SELECT count(*) FROM queryables WHERE name = 'race:name';")
     assert rows == 1
+
+
+def search_session(autocommit: bool) -> psycopg.Connection:
+    """Open a connection set up like worker()."""
+    conn = psycopg.connect(autocommit=autocommit)
+    conn.execute("SET search_path TO pgstac, public;")
+    conn.execute("SET ROLE pgstac_ingest;")
+    if not autocommit:
+        conn.commit()
+    return conn
+
+
+def test_registered_search_does_not_wait_on_concurrent_use(db: PgstacDB) -> None:
+    """Concurrent uses of a registered search (e.g. tile requests) don't block."""
+    search = '{"collections": ["conc-registered"]}'
+    metadata = '{"type": "mosaic"}'
+    registered = db.query_one(
+        "SELECT hash FROM search_query(%s::jsonb, _metadata => %s::jsonb);",
+        [search, metadata],
+    )
+    assert isinstance(registered, str)
+
+    calls = {
+        "search_fromhash": ("SELECT hash FROM search_fromhash(%s);", [registered]),
+        "search_query": (
+            "SELECT hash FROM search_query(%s::jsonb, _metadata => %s::jsonb);",
+            [search, metadata],
+        ),
+    }
+    for name, (query, params) in calls.items():
+        with search_session(False) as holder, search_session(True) as other:
+            holder.execute(query, params)
+            other.execute("SET lock_timeout TO '2s';")
+            try:
+                row = other.execute(query, params).fetchone()
+            except psycopg.errors.LockNotAvailable:
+                raise AssertionError(
+                    f"{name} waited for another transaction using the same search",
+                ) from None
+            assert row is not None and row[0] == registered
+            holder.rollback()
+
+    db.query_one("SELECT hash FROM search_fromhash(%s);", [registered])
+
+    rows = list(
+        db.query(
+            "SELECT hash, usecount FROM searches WHERE search = %s::jsonb;",
+            [search],
+        ),
+    )
+    assert [r[0] for r in rows] == [registered]
+    # contended uses skip the stats, so only registration + the last call count
+    assert [r[1] for r in rows] == [2]
+
+
+def test_search_fromhash_returns_registered_metadata(db: PgstacDB) -> None:
+    """search_fromhash keeps the registered metadata."""
+    registered = db.query_one(
+        "SELECT hash FROM search_query(%s::jsonb, _metadata => %s::jsonb);",
+        ['{"collections": ["fromhash-meta"]}', '{"name": "mosaic"}'],
+    )
+    row = next(
+        db.query(
+            "SELECT hash, metadata, _where FROM search_fromhash(%s);",
+            [registered],
+        ),
+    )
+    assert row is not None
+    assert row[0] == registered
+    assert row[1] == {"name": "mosaic"}
+    assert row[2] is not None
+    count = db.query_one("SELECT count(*) FROM searches;")
+    assert count == 1

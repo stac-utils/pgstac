@@ -761,6 +761,7 @@ CREATE OR REPLACE FUNCTION search_query(
 DECLARE
     search searches%ROWTYPE;
     cached_search searches%ROWTYPE;
+    updated_search searches%ROWTYPE;
     pexplain jsonb;
     t timestamptz;
     i interval;
@@ -783,26 +784,35 @@ BEGIN
         RETURN search;
     END IF;
 
-    -- Update statistics for times used and and when last used
-    -- If the entry is locked, rather than waiting, skip updating the stats
-    INSERT INTO searches (search, lastused, usecount, metadata)
-        VALUES (search.search, now(), 1, search.metadata)
-        ON CONFLICT DO NOTHING
-        RETURNING * INTO cached_search
-    ;
+    -- Update statistics for times used and when last used.
+    -- Check for the row first: INSERT ... ON CONFLICT waits on other transactions holding it.
+    SELECT * INTO cached_search FROM searches WHERE hash = search.hash;
 
-    IF NOT FOUND OR cached_search IS NULL THEN
+    IF FOUND THEN
+        -- If the entry is locked, rather than waiting, skip updating the stats
         UPDATE searches SET
             lastused = now(),
             usecount = searches.usecount + 1
         WHERE hash = (
             SELECT hash FROM searches WHERE hash=search.hash FOR UPDATE SKIP LOCKED
         )
-        RETURNING * INTO cached_search
+        RETURNING * INTO updated_search
         ;
+        IF updated_search.hash IS NOT NULL THEN
+            cached_search := updated_search;
+        END IF;
+    ELSE
+        INSERT INTO searches (search, lastused, usecount, metadata)
+            VALUES (search.search, now(), 1, search.metadata)
+            ON CONFLICT DO NOTHING
+            RETURNING * INTO cached_search
+        ;
+        IF cached_search.hash IS NULL THEN
+            SELECT * INTO cached_search FROM searches WHERE hash = search.hash;
+        END IF;
     END IF;
 
-    IF cached_search IS NOT NULL THEN
+    IF cached_search.hash IS NOT NULL THEN
         cached_search._where = search._where;
         cached_search.orderby = search.orderby;
         RETURN cached_search;
@@ -817,12 +827,13 @@ CREATE OR REPLACE FUNCTION search_fromhash(
 ) RETURNS searches AS $$
 DECLARE
     _search jsonb;
+    _metadata jsonb;
 BEGIN
-    SELECT search INTO _search FROM searches WHERE hash=_hash LIMIT 1;
+    SELECT search, metadata INTO _search, _metadata FROM searches WHERE hash=_hash LIMIT 1;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Search with Query Hash % Not Found', _hash;
     END IF;
-    RETURN search_query(_search);
+    RETURN search_query(_search, _metadata => _metadata);
 END;
 $$ LANGUAGE PLPGSQL STRICT;
 
