@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 
+## [UNRELEASED]
+
+### Fixed
+- Items whose `geometry` is `null`, which the STAC spec allows, can be loaded ([#325](https://github.com/stac-utils/pgstac/issues/325)). The `geometry` column of `items` is no longer `NOT NULL`. Such items are returned with `"geometry": null`, are found by searches without a spatial filter and by a CQL2 `isNull` filter on `geometry`, are never matched by a spatial filter, and are left out of partition and collection spatial extents (src/pgstac/sql/003a_items.sql).
+
 ## [v0.10.3]
 
 ### Security

@@ -1,6 +1,7 @@
 CREATE TABLE items (
     id text NOT NULL,
-    geometry geometry NOT NULL,
+    -- NULL for an item whose GeoJSON geometry is null, which STAC allows.
+    geometry geometry,
     collection text NOT NULL,
     datetime timestamptz NOT NULL,
     end_datetime timestamptz NOT NULL,
@@ -162,7 +163,13 @@ BEGIN
         'collection', _item.collection,
         'type', 'Feature'
     ) || (_item.content - 'pgstac:base_item');
-    RETURN content_hydrate(content, base_item, fields);
+    content := content_hydrate(content, base_item, fields);
+    -- merge_jsonb drops members whose value is null, but an item without a geometry still
+    -- has to carry "geometry": null, which STAC requires.
+    IF _item.geometry IS NULL AND include_field('geometry', fields) THEN
+        content := content || '{"geometry": null}'::jsonb;
+    END IF;
+    RETURN content;
 END;
 $$ LANGUAGE PLPGSQL STABLE PARALLEL SAFE;
 

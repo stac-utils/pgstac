@@ -53,6 +53,32 @@ SELECT results_eq($$
     'Test delete_item function'
 );
 
+-- An item may have a null geometry (issue #325). It is stored as NULL and read back as "geometry": null.
+SELECT lives_ok($$
+    SELECT create_item('{"id": "pgstac-test-null-geometry", "type": "Feature", "links": [], "assets": {}, "geometry": null, "collection": "pgstac-test-collection", "properties": {"datetime": "2011-08-25T00:00:00Z"}, "stac_version": "1.0.0"}');
+    $$,
+    'create_item accepts an item whose geometry is null'
+);
+
+SELECT results_eq($$
+    SELECT geometry IS NULL, get_item('pgstac-test-null-geometry') ? 'geometry', jsonb_typeof(get_item('pgstac-test-null-geometry')->'geometry')
+    FROM items WHERE id = 'pgstac-test-null-geometry';
+    $$,$$
+    SELECT true, true, 'null';
+    $$,
+    'A null geometry is stored as NULL and returned as "geometry": null'
+);
+
+SELECT results_eq($$
+    SELECT count(*) FROM items WHERE id = 'pgstac-test-null-geometry' AND st_intersects(geometry, st_makeenvelope(-180, -90, 180, 90, 4326));
+    $$,$$
+    SELECT 0::bigint;
+    $$,
+    'A null geometry never matches a spatial filter'
+);
+
+DELETE FROM items WHERE id = 'pgstac-test-null-geometry';
+
 
 -- Base item versioning: items keep hydrating against the base item they were dehydrated from.
 

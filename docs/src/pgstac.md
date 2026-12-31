@@ -121,6 +121,8 @@ In general, you should aim to keep each partition less than a few hundred thousa
 
 #### PgSTAC Indexes / Queryables
 
+Items with a `null` geometry, which the STAC spec allows, are stored with a NULL geometry. They are returned by searches without a spatial filter, never by a spatial one (`bbox`, `intersects` or a CQL2 spatial operator), and can be found with the CQL2 filter `{"op": "isNull", "args": [{"property": "geometry"}]}`. They add nothing to partition or collection spatial extents.
+
 By default, PgSTAC includes indexes on the id, datetime, collection, and geometry. Further indexing can be added for additional properties globally or only on particular collections by modifications to the queryables table.
 
 The `queryables` table controls the indexes that PgSTAC will build as well as the metadata that is returned from a [STAC Queryables endpoint](https://github.com/stac-api-extensions/filter#queryables).
